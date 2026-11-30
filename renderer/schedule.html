@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>定时发送</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Microsoft YaHei", system-ui, sans-serif; font-size: 13px; color: #3d3929; background: #faf9f5; }
+    #head {
+      display: flex; align-items: center; padding: 8px 12px;
+      border-bottom: 1px solid #e5e1d5; background: #f0eee6;
+      user-select: none;
+    }
+    #head b { font-size: 14px; }
+    #head .spacer { flex: 1; }
+    #head button {
+      border: none; background: transparent;
+      cursor: pointer; font-size: 14px; color: #8a8578; padding: 2px 8px; border-radius: 5px;
+    }
+    #head button:hover { background: #e6e2d5; color: #3d3929; }
+    #body { padding: 14px 16px; }
+    .draft {
+      background: #f5f3ec; border: 1px solid #ece9de; border-radius: 8px;
+      padding: 8px 10px; font-size: 12px; color: #6b6657;
+      max-height: 52px; overflow: hidden; margin-bottom: 14px;
+      white-space: nowrap; text-overflow: ellipsis;
+    }
+    .lbl { font-size: 12.5px; color: #8a8578; margin-bottom: 8px; }
+    .quick-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .quick-row button {
+      border: 1px solid #ddd8c9; background: #fffdf8; border-radius: 8px;
+      padding: 6px 14px; cursor: pointer; font-size: 12.5px; font-family: inherit; color: #3d3929;
+    }
+    .quick-row button:hover { background: #f5e9dd; border-color: #c96342; color: #b04f31; }
+    .dt-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    input[type="datetime-local"] {
+      border: 1px solid #ddd8c9; border-radius: 8px; padding: 6px 10px;
+      font-size: 13px; font-family: inherit; flex: 1; outline: none;
+      background: #fffdf8; color: #3d3929;
+    }
+    input[type="datetime-local"]:focus { border-color: #c96342; }
+    #foot { display: flex; justify-content: flex-end; gap: 10px; padding: 10px 16px 14px; }
+    #foot button {
+      border-radius: 8px; padding: 7px 20px; cursor: pointer;
+      font-size: 13px; font-family: inherit; border: 1px solid #ddd8c9; background: #fffdf8; color: #3d3929;
+    }
+    #foot button.primary { background: #c96342; border-color: #c96342; color: #fff; }
+    #foot button.primary:hover { background: #b04f31; }
+    #foot button:hover:not(.primary) { background: #f0eee6; }
+  </style>
+</head>
+<body>
+  <div id="head">
+    <b>定时发送</b>
+    <span class="spacer"></span>
+    <button id="closeBtn">✕</button>
+  </div>
+  <div id="body">
+    <div class="draft" id="draft">…</div>
+    <div class="lbl">快捷选择：</div>
+    <div class="quick-row">
+      <button data-mins="30">30 分钟后</button>
+      <button data-mins="60">1 小时后</button>
+      <button data-mins="300">5 小时后</button>
+      <button data-mins="tomorrow">明天 9:00</button>
+    </div>
+    <div class="lbl">或指定时间：</div>
+    <div class="dt-row"><input type="datetime-local" id="dt" /></div>
+  </div>
+  <div id="foot">
+    <button id="cancelBtn">取消</button>
+    <button class="primary" id="okBtn">加入队列</button>
+  </div>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => [...document.querySelectorAll(s)];
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function toLocal(ts) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    (async () => {
+      const draft = await window.api.getSchedDraft();
+      const names = {};
+      const sites = await window.api.listSites();
+      sites.forEach(s => names[s.id] = s.name);
+      const to = (draft.siteIds || []).map(id => names[id] || id).join('、');
+      $('#draft').textContent = `发送到：${to || '（未选站点）'}\n内容：${draft.text || ''}`;
+      $('#dt').value = toLocal(Date.now() + 30 * 60000);
+    })();
+
+    async function confirmAt(ts) {
+      const r = await window.api.confirmSchedule(ts);
+      if (r && !r.ok) alert(r.error || '加入队列失败');
+    }
+
+    $$('.quick-row button').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.mins === 'tomorrow') {
+        const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+        confirmAt(d.getTime());
+      } else {
+        confirmAt(Date.now() + Number(b.dataset.mins) * 60000);
+      }
+    }));
+
+    $('#okBtn').addEventListener('click', () => {
+      const v = $('#dt').value;
+      if (!v) return alert('请选择时间');
+      const ts = new Date(v).getTime();
+      if (isNaN(ts) || ts <= Date.now()) return alert('时间无效或已过期');
+      confirmAt(ts);
+    });
+    $('#cancelBtn').addEventListener('click', () => window.api.closeSchedule());
+    $('#closeBtn').addEventListener('click', () => window.api.closeSchedule());
+  </script>
+</body>
+</html>

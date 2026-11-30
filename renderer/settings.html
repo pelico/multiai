@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>设置</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Microsoft YaHei", system-ui, sans-serif; font-size: 13px; color: #3d3929; background: #faf9f5; }
+    #head {
+      display: flex; align-items: center; padding: 8px 12px;
+      border-bottom: 1px solid #e5e1d5; background: #f0eee6;
+      user-select: none;
+    }
+    #head b { font-size: 14px; }
+    #head .spacer { flex: 1; }
+    #head button {
+      border: none; background: transparent;
+      cursor: pointer; font-size: 14px; color: #8a8578; padding: 2px 8px; border-radius: 5px;
+    }
+    #head button:hover { background: #e6e2d5; color: #3d3929; }
+    #list { padding: 10px 14px; overflow-y: auto; height: calc(100vh - 42px); }
+    .row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 4px; border-bottom: 1px solid #ece9de;
+    }
+    .row:last-child { border-bottom: none; }
+    .sname { width: 90px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .grow { flex: 1; min-width: 120px; }
+    input[type="text"] {
+      border: 1px solid #ddd8c9; border-radius: 7px; padding: 5px 9px;
+      font-size: 12.5px; font-family: inherit; outline: none;
+      background: #fffdf8; color: #3d3929;
+    }
+    input[type="text"]:focus { border-color: #c96342; }
+    label.opt { display: flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; font-size: 12.5px; }
+    label.opt input { accent-color: #c96342; }
+    button.act {
+      border: 1px solid #ddd8c9; background: #fffdf8; border-radius: 7px;
+      padding: 4px 12px; cursor: pointer; font-size: 12.5px; font-family: inherit; color: #3d3929;
+    }
+    button.act:hover { background: #f0eee6; }
+    button.act.primary { background: #c96342; border-color: #c96342; color: #fff; }
+    button.act.primary:hover { background: #b04f31; }
+    button.act.danger { color: #c0392b; }
+    button.act.danger:hover { background: #f7e8e4; border-color: #e0b0a8; }
+    .hint { color: #a09a8b; font-size: 12px; padding: 8px 4px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #f0eee6; border: 1px solid #ddd8c9; border-radius: 12px;
+      padding: 2px 6px 2px 10px; font-size: 12px; margin: 2px 4px 2px 0;
+    }
+    .chip-x {
+      border: none; background: transparent; cursor: pointer;
+      color: #a09a8b; font-size: 11px; padding: 0 3px; border-radius: 50%;
+    }
+    .chip-x:hover { color: #c0392b; }
+  </style>
+</head>
+<body>
+  <div id="head">
+    <b>设置 · 站点与代理</b>
+    <span class="spacer"></span>
+    <button id="closeBtn">✕</button>
+  </div>
+  <div id="list"></div>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    let sites = [];
+    let blacklist = [];
+
+    function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+    function renderChips() {
+      $('#blChips').innerHTML = blacklist.length
+        ? blacklist.map((k, i) => `<span class="chip">${esc(k)}<button class="chip-x" data-bl-del="${i}" title="删除">✕</button></span>`).join('')
+        : '<span style="color:#a09a8b;font-size:12px">（空）</span>';
+    }
+
+    function render() {
+      $('#list').innerHTML = sites.map(s => `
+        <div class="row">
+          <span class="sname" title="${esc(s.url)}">${esc(s.name)}</span>
+          <input type="text" class="grow" placeholder="独立代理 http://127.0.0.1:7890，留空用系统"
+                 value="${esc(s.proxy)}" data-proxy="${s.id}" />
+          <label class="opt"><input type="checkbox" data-open-sw="${s.id}" ${s.open ? 'checked' : ''} /> 打开</label>
+          <label class="opt"><input type="checkbox" data-auto="${s.id}" ${s.autoContinue ? 'checked' : ''} /> 自动继续</label>
+          <label class="opt" title="默认推荐：模拟真人键鼠发送。个别站点无痕发送失败时，取消勾选可切回直接写入模式（备用）"><input type="checkbox" data-stealth="${s.id}" ${s.stealth ? 'checked' : ''} /> 无痕·推荐</label>
+          <button class="act danger" data-del-site="${s.id}">删除</button>
+        </div>`).join('') + `
+        <div class="row">
+          <span class="sname" style="color:#9aa1ac">添加站点</span>
+          <input type="text" id="newName" style="width:110px" placeholder="名称，如 Kimi" />
+          <input type="text" class="grow" id="newUrl" placeholder="网址，如 claude.ai" />
+          <button class="act primary" id="addSiteBtn">＋ 添加</button>
+        </div>
+        <div class="row" style="border-top: 1px dashed #ddd8c9; margin-top: 6px;">
+          <span class="sname" title="列表里的网址需要先填代理才会打开">🔒黑名单</span>
+          <input type="text" class="grow" id="blInput" placeholder="添加域名关键词，如 grok" />
+          <button class="act primary" id="blAddBtn">＋ 添加</button>
+        </div>
+        <div class="row" id="blChips" style="flex-wrap: wrap; min-height: 20px;"></div>
+        <div class="hint">小提示：打开 = 显示窗格并参与发送；删除会清掉该站点的登录记录；无痕·推荐 = 模拟真人键鼠发送，个别站点发送失败时取消勾选即可。</div>`;
+    }
+
+    document.addEventListener('change', async (e) => {
+      const t = e.target;
+      if (t.dataset.openSw) {
+        const s = sites.find(x => x.id === t.dataset.openSw);
+        s.open = t.checked;
+        await window.api.saveSite({ id: s.id, open: s.open });
+        render();
+      } else if (t.dataset.auto) {
+        await window.api.saveSite({ id: t.dataset.auto, autoContinue: t.checked });
+      } else if (t.dataset.stealth) {
+        const s = sites.find(x => x.id === t.dataset.stealth);
+        s.stealth = t.checked;
+        await window.api.saveSite({ id: s.id, stealth: s.stealth });
+      } else if (t.dataset.proxy !== undefined && t.dataset.proxy) {
+        await window.api.saveSite({ id: t.dataset.proxy, proxy: t.value });
+      }
+    });
+
+    document.addEventListener('click', async (e) => {
+      const t = e.target;
+      if (t.id === 'closeBtn') { window.api.closeSettings(); return; }
+      if (t.dataset.delSite) {
+        await window.api.deleteSite(t.dataset.delSite);
+        return;
+      }
+      if (t.id === 'addSiteBtn') {
+        const r = await window.api.addSite({ name: $('#newName').value, url: $('#newUrl').value });
+        if (!r.ok) alert(r.error || '添加失败');
+      }
+      if (t.id === 'blAddBtn') {
+        const kw = $('#blInput').value.trim();
+        if (!kw) return;
+        if (blacklist.some(x => x.toLowerCase() === kw.toLowerCase())) { $('#blInput').value = ''; return; }
+        blacklist.push(kw);
+        await window.api.saveConfig({ proxyBlacklist: blacklist });
+        $('#blInput').value = '';
+        renderChips();
+      }
+      if (t.dataset.blDel !== undefined && t.dataset.blDel) {
+        blacklist.splice(Number(t.dataset.blDel), 1);
+        await window.api.saveConfig({ proxyBlacklist: blacklist });
+        renderChips();
+      }
+    });
+
+    window.api.onPush(msg => {
+      if (msg.type === 'sites-changed') {
+        window.api.listSites().then(list => { sites = list; render(); });
+        window.api.getConfig().then(cfg => { blacklist = cfg.proxyBlacklist || []; renderChips(); });
+      }
+    });
+
+    (async () => {
+      sites = await window.api.listSites();
+      const cfg = await window.api.getConfig();
+      blacklist = cfg.proxyBlacklist || [];
+      render();
+      renderChips();
+    })();
+  </script>
+</body>
+</html>
