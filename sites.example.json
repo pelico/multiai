@@ -1,0 +1,24 @@
+[
+  {
+    "id": "qianwen",
+    "name": "通义千问",
+    "url": "www.tongyi.com",
+    "proxy": "",
+    "stealth": true,
+    "open": true,
+    "autoContinue": true,
+    "continueKeywords": ["继续生成", "继续"],
+    "selectors": { "input": "textarea", "send": "" }
+  },
+  {
+    "id": "claude",
+    "name": "Claude",
+    "url": "claude.ai",
+    "proxy": "",
+    "stealth": true,
+    "open": true,
+    "autoContinue": true,
+    "continueKeywords": ["继续生成", "Continue"],
+    "selectors": { "input": "textarea", "send": "" }
+  }
+]

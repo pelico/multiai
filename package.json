@@ -1,0 +1,16 @@
+{
+  "name": "multiai",
+  "productName": "多AI对比",
+  "version": "1.0.0",
+  "description": "Multi-pane desktop chat shell for comparing AI answers side by side",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test-smoke.js",
+    "pack": "electron-packager . 多AI对比 --platform=win32 --arch=x64 --out=dist --overwrite --prune --ignore=\"^/dist\" --ignore=\"^/node_modules\" --ignore=\"^/demo.html\" --ignore=\"^/test-smoke.js$\" --ignore=\"^/test-ua.js$\" --ignore=\"^/test-proxy.js$\" --ignore=\"^/smoke-run.log$\" --ignore=\"^/pack.log$\""
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "@electron/packager": "^18.3.6"
+  }
+}

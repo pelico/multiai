@@ -1,0 +1,3 @@
+{
+  "proxyBlacklist": ["claude", "google", "grok"]
+}

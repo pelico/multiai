@@ -1,0 +1,13 @@
+# 依赖与构建产物
+node_modules/
+dist/
+*.log
+
+# 本地运行时数据（个人配置/登录相关，不入库）
+sites.json
+config.json
+queue.json
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
