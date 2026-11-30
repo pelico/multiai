@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>多AI对比</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="toolbar">
+    <span class="brand">多AI对比</span>
+    <span class="count" id="paneCount"></span>
+    <span class="spacer"></span>
+    <button class="tb-btn" id="settingsBtn" title="设置">⚙ 设置</button>
+    <button class="tb-btn" id="minBtn" title="最小化">─</button>
+    <button class="tb-btn" id="maxBtn" title="最大化">▢</button>
+    <button class="tb-btn close" id="closeBtn" title="关闭">✕</button>
+  </div>
+
+  <div id="grid"></div>
+
+  <div id="bottom">
+    <div id="composerLeft">
+      <div class="preset-row" id="presetRow">
+        <span class="pr-label">预置要求:</span>
+        <label class="preset"><input type="checkbox" data-p="回答请精简直接，不要废话和客套。" /> 精简无废话</label>
+        <label class="preset"><input type="checkbox" data-p="回答需精准，并给出依据或出处。" /> 精准有依据</label>
+        <label class="preset"><input type="checkbox" data-p="回答前先逐步思考，最后自检一遍再输出。" /> 先思考自检</label>
+        <label class="preset"><input type="checkbox" data-p="不确定的内容请明确说明'不确定'，不要编造。" /> 防幻觉·告知未知</label>
+        <input class="extra" id="extraInput" placeholder="附加要求（随消息一并带上）" />
+      </div>
+      <div class="input-row">
+        <textarea id="msgInput" placeholder="输入问题，Ctrl+Enter 同步发送到所有打开的 AI"></textarea>
+        <div class="send-col">
+          <button class="btn secondary small" id="scheduleBtn">定时发送 ⏰</button>
+          <button class="btn primary" id="sendBtn">同步发送<br /><span class="kbd">Ctrl+Enter</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sidePanel">
+      <div class="side-head">
+        <b>定时任务 / 队列</b>
+        <span class="q-count" id="qCount"></span>
+      </div>
+      <div class="side-list" id="qList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="ui.js"></script>
+</body>
+</html>
